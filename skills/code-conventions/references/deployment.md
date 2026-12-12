@@ -44,7 +44,7 @@
 | 本地登录态 | `flyctl auth login` / `wrangler login` | 本地 keychain | 否 |
 | CI 部署 token（最小权限、可撤销） | 平台生成（§5.1 / §6.2） | CI secret | 否 |
 | 应用 / 项目标识与环境 | 项目与平台 | 服务的平台配置或发布入口。Fly 各环境使用独立配置，Workers 用顶层配置及所需命名环境，Pages 使用项目及其生产／预览环境 | **是** |
-| Cloudflare Account ID | 平台 | GitHub Actions Variable，其他场景按 §6.2 | 按实际来源 |
+| Cloudflare Account ID（按需） | 平台 | CI secret 或本地密钥管理器（§6.2） | 否 |
 | 域名与 DNS 管理权 | 注册商 / DNS 服务商 | 平台域名绑定 | 否 |
 | 数据库 / 缓存实例与连接串 | 托管服务控制台 | 平台 secret | 否（名字入 `.env.example`） |
 | 运行时密钥（JWT 签名密钥、pepper、第三方 key） | 256 位对称密钥用 `openssl rand -hex 32`，非对称算法生成对应密钥对，第三方 key 由提供方签发 | 平台 secret | 否（名字入 `.env.example`） |
@@ -215,7 +215,7 @@ flyctl ssh console --app <app>       # 进实例排查
 
 ### 6.2 准备
 
-- Cloudflare 账号、**Account ID**（面板可查，属于非敏感标识；GitHub Actions 中存入 Variables，其他场景可写进 `wrangler.jsonc` 或 CI 变量）。
+- 确认目标 Cloudflare 账号。部署入口需要显式提供 Account ID 或 API Token 时，分别使用 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，只配置该入口实际需要的项。
 - 自定义域所在的 **Zone**（如果要绑域名）。
 - **API Token**：用 “Edit Cloudflare Workers” 模板，或自定义最小权限：
   - Account → **Workers Scripts: Edit**（部署 Workers 时）
@@ -223,9 +223,9 @@ flyctl ssh console --app <app>       # 进实例排查
   - Account → Cloudflare Pages: Edit（部署 Pages 时）
   - Zone → **Workers Routes: Edit** + Zone: Read（绑自定义域时）
   - 限定到具体 Account / Zone，不要给 “All accounts”。
-- GitHub Actions 配置：在仓库的 **Settings → Secrets and variables → Actions** 中，将 `CLOUDFLARE_API_TOKEN` 存入 **Secrets**，将 `CLOUDFLARE_ACCOUNT_ID` 存入 **Variables**；按环境隔离时可使用对应 GitHub Environment 的 secrets / variables，并在部署 job 中指定该 environment。
-- workflow 通过 `secrets.CLOUDFLARE_API_TOKEN` 和 `vars.CLOUDFLARE_ACCOUNT_ID` 分别映射到同名 `env` 环境变量（见 §7）。wrangler 读取这两个环境变量完成非交互认证，CI 无需 `wrangler login`。这些是部署凭据与账号配置，不是 Worker 的运行时 `vars` 或 secrets。
-- 本地通过环境变量提供 token 与 Account ID；token 可存放在未纳管的本地配置中，**绝不入仓**。
+- CI 将所需的值保存为同名 secret。GitHub Actions 在 **Settings → Secrets and variables → Actions** 的 **Secrets** 中配置。按环境隔离时，使用对应 GitHub Environment 的 secrets，并在部署 job 中指定该 environment。
+- workflow 从 `secrets` 将所需项映射到部署步骤的同名 `env` 环境变量（见 §7）。Wrangler 从部署进程的环境读取这些值，用于非交互部署。
+- 本地可用 `wrangler login`。需要显式提供上述变量时，由本地密钥管理器或未纳管的本地密钥配置注入部署进程。两个值均不得写入仓库、Wrangler 配置文件或应用运行时绑定。
 - token 轮换：泄露或成员离职即在面板 Roll/Delete，仓库无需改动。
 
 ### 6.3 Workers 首次上线顺序
@@ -339,11 +339,11 @@ Pages 同样只用 CLI + API token：项目在面板创建一次（或 `wrangler
   working-directory: apps/web
   run: npm run deploy:production
   env:
-    CLOUDFLARE_API_TOKEN:  ${{ secrets.CLOUDFLARE_API_TOKEN }}
-    CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
-示例假设两个服务已有上述发布入口，工作目录、命令和参数按实际项目替换。完整 workflow 先完成检出、工具链与依赖安装、检查、一次构建、staging 验证及 production 门禁。`needs.build.outputs.image` 是构建任务输出的镜像 digest 引用，Fly 脚本按 §5.4 发布该镜像。Worker 的包脚本按 §6.5 发布已恢复并核对摘要的产物。GitHub Actions 的非敏感配置通过 `vars` 读取，凭据通过 `secrets` 读取，再映射到部署步骤的 `env`。[GitHub Variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables) · [GitHub Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Cloudflare GitHub Actions 部署说明](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
+示例假设两个服务已有上述发布入口，工作目录、命令和参数按实际项目替换。完整 workflow 先完成检出、工具链与依赖安装、检查、一次构建、staging 验证及 production 门禁。`needs.build.outputs.image` 是构建任务输出的镜像 digest 引用，Fly 脚本按 §5.4 发布该镜像。Worker 的包脚本按 §6.5 发布已恢复并核对摘要的产物。Cloudflare 部署按 §6.2 从 `secrets` 读取所需项，再映射到部署步骤的 `env`。其他非敏感配置可通过 `vars` 读取。[GitHub Variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables) · [GitHub Secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Cloudflare GitHub Actions 部署说明](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)
 
 - 生产部署只从受保护分支/tag 触发，并遵循项目配置的审批门禁；用户已授权不代表可以绕过门禁，门禁已满足也不要求额外发明一轮对话确认。
 - CI 日志绝不回显密钥值；只打印 key 名与部署结果。
