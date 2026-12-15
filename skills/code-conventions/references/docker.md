@@ -43,6 +43,8 @@ EXPOSE 8080
 ENTRYPOINT ["/app/app"]
 ```
 
+应用承担迁移时，确认 SQL 已编入二进制或复制到最终镜像且运行用户可读。用最终镜像核对默认启动和迁移两条路径。上例的 exec 形式 `ENTRYPOINT` 可直接接收 [Go 服务的 `--migrate` 参数](golang/go-tools.md#23-sql-迁移)；如有入口脚本，确认它会转发参数和退出状态。
+
 ## 3. Layer Caching
 
 按变更频率从低到高排列指令，让高频变更（源码）不破坏低频层（依赖）的缓存。

@@ -38,6 +38,15 @@
 - 为可逆变更编写配套本地下行迁移。不可逆数据变更要说明损失与恢复方式；共享环境已用文件保持不变，生产以新迁移前向修复。适合重试的操作可设计为幂等，确保已有对象也符合预期。[生产迁移](../db-migrations.md)
 - `DATABASE_URL` 使用驱动支持的 PostgreSQL URI（如本地 `postgres://localhost:5432/dbname?sslmode=disable`）。生产按驱动配置校验服务证书及主机名的 TLS（如 `sslmode=verify-full`）。从已导出的环境或项目明确加载的配置获取；缺失则失败。命令日志避免输出含凭据的 URI。
 
+#### 应用迁移入口
+
+使用 golang-migrate 的 Go 服务默认在主程序提供 `--migrate`。沿用已有 CLI 框架，缺省用标准库 `flag`。
+
+- 在初始化业务服务前分流。正常启动不自动迁移；迁移模式只加载数据库等必要配置，不启动 HTTP、Worker 或定时任务。
+- 复用 `db/migrations/`。优先在 `db/` 下的 Go 包用 `//go:embed migrations/*.sql` 嵌入文件，通过 [iofs](https://pkg.go.dev/github.com/golang-migrate/migrate/v4/source/iofs) 读取。使用文件源时核对[最终镜像](../docker.md)中的路径和权限。
+- 调用 [Up()](https://pkg.go.dev/github.com/golang-migrate/migrate/v4#Migrate.Up) 应用全部待执行的上行迁移，成功或 `migrate.ErrNoChange` 时以 0 退出。配置缺失、连接失败、迁移失败或版本标记为 dirty 时记录脱敏错误并非零退出，禁止自动 `force`。
+- 用同一发布产物验证正常启动、首次迁移、重复执行无变更及失败退出。部署到 Fly.io 时按[部署规范](../deployment.md)配置发布命令。
+
 ### 2.4 sqlc
 
 - [sqlc.yaml](examples/sqlc.yaml) 以 PostgreSQL `db/migrations/` 作 schema，`db/queries/` 作输入，输出 pgx/v5 的 `internal/db` 包。文件模式下解析迁移定义，不要求为了生成而在实际数据库上运行迁移。[schema 解析](https://docs.sqlc.dev/en/stable/howto/ddl.html)

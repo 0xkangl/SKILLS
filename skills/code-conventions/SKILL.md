@@ -27,7 +27,7 @@ description: Use when writing or reviewing code, maintaining project documentati
 | 分支、暂存、忽略规则与 CI | [仓库工作流](references/repository-workflow.md) |
 | 提交类型、范围、主题及破坏性变更 | [提交信息](references/conventional-commits.md) |
 | 构建阶段、缓存、运行用户与镜像凭据 | [Docker](references/docker.md) |
-| 服务接入 Fly.io、Cloudflare Workers 或 Pages，部署配置、脚本、文档与凭据的归属，发布验证与回滚 | [部署](references/deployment.md) |
+| Fly.io 发布策略、迁移命令与 Machine 选型，Cloudflare Workers / Pages 接入，部署配置、脚本、文档与凭据的归属，发布验证与回滚 | [部署](references/deployment.md) |
 | 迁移锁、前滚、兼容发布与分批回填 | [数据库迁移](references/db-migrations.md) |
 
 ## 语言与框架
@@ -44,4 +44,4 @@ description: Use when writing or reviewing code, maintaining project documentati
 | React | [风格](references/react/react-style.md) | [工具](references/react/react-tools.md) | [测试](references/react/react-testing.md) | [安全](references/react/react-security.md) |
 | Flutter / Dart | [风格](references/flutter/flutter-style.md) | [工具](references/flutter/flutter-tools.md) | [测试](references/flutter/flutter-testing.md) | [安全](references/flutter/flutter-security.md) |
 
-Go 后端另有[模块与事务边界](references/golang/go-project.md)、[错误传播与响应出口](references/golang/go-error-handling.md)、[字段与自定义校验](references/golang/go-validation.md)。采用对应工具时，把所需项合并到已有配置：[Air](references/golang/examples/.air.toml)、[golangci-lint](references/golang/examples/.golangci.yml)、[sqlc](references/golang/examples/sqlc.yaml)。
+Go 项目使用 golang-migrate 时，读取[SQL 迁移与 `--migrate` 入口](references/golang/go-tools.md#23-sql-迁移)。Go 后端另有[模块与事务边界](references/golang/go-project.md)、[错误传播与响应出口](references/golang/go-error-handling.md)、[字段与自定义校验](references/golang/go-validation.md)。采用对应工具时，把所需项合并到已有配置：[Air](references/golang/examples/.air.toml)、[golangci-lint](references/golang/examples/.golangci.yml)、[sqlc](references/golang/examples/sqlc.yaml)。

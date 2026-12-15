@@ -4,6 +4,7 @@
 
 | 检查日期 | 语言或框架 | 核查依据 | 影响规范的判断与反例 |
 |---|---|---|---|
+| 2026-12-15 | golang-migrate v4.20.1 与 Fly.io（仅核查迁移、发布与规格） | [Up](https://pkg.go.dev/github.com/golang-migrate/migrate/v4#Migrate.Up) · [iofs](https://pkg.go.dev/github.com/golang-migrate/migrate/v4/source/iofs) · [Fly 配置](https://docs.fly.io/reference/configuration) · [回滚参数](https://fly.io/docs/flyctl/deploy/) · [Machine 选型](https://docs.fly.io/launch/scale-machine) | 应用自定义 `--migrate`，无变更成功退出。仅有 CMD 时需完整命令。沿用 rolling，资源按负载验证。未在真实应用部署。 |
 | 2026-11-30 | Go 1.27（发行记录至 1.27.4） | [语言规范](https://go.dev/ref/spec) · [发布记录](https://go.dev/doc/devel/release) · [1.27 变化](https://go.dev/doc/go1.27) · [循环变量](https://go.dev/blog/loopvar-preview) · [net/http](https://pkg.go.dev/net/http) | 具体方法可以有类型参数，接口方法仍有限制。Go 1.22 起按轮独立的是循环头新声明的变量，给外部变量赋值仍会复用。出站 context 必须绑定到实际发送的请求。 |
 | 2026-11-30 | Python 3.15 | [版本表](https://www.python.org/downloads/) · [语言参考](https://docs.python.org/3.15/reference/) · [内置函数](https://docs.python.org/3.15/library/functions.html#sentinel) · [asyncio](https://docs.python.org/3/library/asyncio-task.html) · [pytest](https://docs.pytest.org/en/stable/example/simple.html#how-to-change-command-line-options-defaults) | 区分缺省与显式 None，内置 sentinel 限 3.15+。TaskGroup 与默认 gather 的失败传播不同。pytest 的显式分类运行应覆盖默认标记过滤。 |
 | 2026-11-30 | JavaScript，ECMAScript 2026（第 17 版） | [ECMA-262 正式版](https://ecma-international.org/publications-and-standards/standards/ecma-262/) · [TC39 编辑草案](https://tc39.es/ecma262/) | 以已发布版为语言基线，运行时可用性另看宿主。JS 模块可独立使用；接入 TS 检查时须覆盖指定 JS 文件。 |

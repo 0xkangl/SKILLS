@@ -85,7 +85,7 @@
 1. **前置检查**：工作树干净（脏树部署等于版本号说谎）；`make release-check`（lint + 漏洞扫描 + 测试）全绿；契约变更已按 spec 落地；`.env.example` 与代码实际读取的变量同步；**新增/变更的配置与密钥已在目标环境设好**——先设配置、后部署，否则新代码启动即 fail-fast。
 2. **版本标记**：版本号、commit、构建时间进构建参数，运行实例要能回显自己的版本。这是第 6 步验证与回滚定位的前提。
 3. **构建**：容器化模块见 [docker.md](./docker.md)。产物一次构建、多环境复用，不在 production 重新 build。
-4. **迁移**：**先跑向后兼容的 expand 迁移，再部署新代码**；破坏性变更（删列、改名）拆成两次发布，见 [db-migrations.md](./db-migrations.md)。迁移与部署绝不合成一个不可分动作。
+4. **迁移**：**先跑向后兼容的 expand 迁移，再部署新代码**；破坏性变更（删列、改名）拆成两次发布，见 [db-migrations.md](./db-migrations.md)。迁移命令须能独立执行和检查退出状态。使用平台发布钩子执行这一步时，CI 不再重复执行，失败则停止发布。
 5. **部署**：staging 先行并观察，再 production。多模块按依赖顺序发：**提供契约的一端先上**（通常 server → web → client）。
 6. **验证**（**退出码 0 不算生效证据**）：
    - 健康端点返回 200；
@@ -117,7 +117,7 @@
 
 ```bash
 flyctl launch --no-deploy            # 只生成 fly.toml 与 app，不部署
-#  → 编辑 fly.toml：[env]、[http_service]、健康检查、[[vm]]（见 5.3）
+#  → 编辑 fly.toml：按需配置 [deploy]，核对 [env]、[http_service]、健康检查、[[vm]]（见 5.3）
 flyctl secrets set DATABASE_URL=... JWT_SIGNING_KEY=... --app <app>
 flyctl deploy --app <app> --config fly.toml --image "${RELEASE_IMAGE:?先完成构建并记录镜像digest}"
 flyctl status --app <app>            # 确认机器起来、版本号正确
@@ -134,6 +134,10 @@ primary_region = "sjc"
 
 [build]
   dockerfile = "Dockerfile"
+
+# 仅当 Go 服务需要迁移且镜像入口支持该参数时保留此段
+[deploy]
+  release_command = "--migrate"
 
 # 非敏感、启动后通常不改的运行时配置；改这里必须重新 deploy 才生效
 # 敏感项（DATABASE_URL / JWT_SIGNING_KEY 等）一律走 flyctl secrets，不写在此
@@ -158,10 +162,23 @@ primary_region = "sjc"
     method   = "GET"
     path     = "/health"
 
+# 轻量 API 的起测示例，按实际负载选型
 [[vm]]
   size = "shared-cpu-1x"
   memory = "512mb"
 ```
+
+#### 发布策略与迁移
+
+- 新项目沿用 Fly.io 默认 `rolling`，省略 `strategy`，同时检查 CI 是否通过 `--strategy` 覆盖。保留已有项目经验证的策略。需要整批切流时才考虑 `bluegreen`，须有健康检查、无挂载卷且有新旧实例并行容量。需要先验证单台实例时可评估 `canary`（不支持挂载卷）。仅在明确接受中断风险的应急场景使用 `immediate`。[部署策略](https://docs.fly.io/reference/configuration#the-deploy-section)
+- [Go 迁移入口](golang/go-tools.md#23-sql-迁移)由镜像 `ENTRYPOINT` 启动时使用上例。Fly 覆盖 `CMD`，保留 `ENTRYPOINT`。若仅通过 `CMD` 启动，写完整命令，如 `release_command = "/app/app --migrate"`。其他技术栈使用项目已有迁移命令。无需迁移时省略该键，无其他部署设置时省略整个 `[deploy]`。
+- 配置 `release_command` 后，Fly 在每次部署尝试更新应用实例前，用新镜像启动临时 Machine 执行一次命令。它不挂载卷，默认超时 5 分钟。按[生产迁移规范](db-migrations.md)核对待执行 SQL，确认目标环境的数据库可达、凭据有效。非零退出或超时应阻断发布，重试前检查迁移状态。
+
+#### Machine 资源选型
+
+- 按进程组评估峰值并发、延迟目标、CPU 持续负载、启动与运行内存峰值、缓存和连接池。API 与 Worker 负载差异明显时，分别用 `[[vm]]` 的 `processes` 指定规格。[Fly Machine 规格](https://docs.fly.io/launch/scale-machine)
+- 优先依据监控或压测，选择满足性能、可用性和预算的最低合理规格。缺少数据时，轻量 API 可从上例起测；持续计算密集型任务评估 `performance` 系列，大批量处理按并发批次的内存峰值留出余量。核对平台支持的组合，在部署文档记录选型依据与待验证假设。
+- 发布后复查 CPU 限流、内存峰值与 OOM、P95/P99 延迟、错误率、队列积压及成本，按瓶颈调整并复测。
 
 ### 5.4 例行发版
 
@@ -195,6 +212,8 @@ flyctl secrets unset KEY --app <app>
 一个环境一个 app、一份配置文件：`fly.toml`（production）、`fly.staging.toml`（staging）。用 `--config` 切换，**不要靠改同一个文件切环境**——那会让「当前部署的是哪份配置」无从判断。
 
 ### 5.7 回滚与排查
+
+先确认旧镜像兼容当前数据库结构。若 `release_command` 仅用于迁移，回滚部署时在下方 `flyctl deploy` 命令追加 [`--skip-release-command`](https://fly.io/docs/flyctl/deploy/)，避免旧镜像再次执行迁移。若还包含其他必要步骤，先核对恢复预案，不能直接跳过整个命令。
 
 ```bash
 flyctl releases --app <app>          # 找上一个已知良好的版本，对照发布记录取得镜像 digest
