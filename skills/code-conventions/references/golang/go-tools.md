@@ -36,7 +36,7 @@
 
 - 每次用 `migrate create -ext sql -dir db/migrations -seq add_email_index` 生成零填充序号和 snake_case 名的 `.up.sql` / `.down.sql` 对，如 `000002_add_email_index.up.sql`。一致的宽度也让 sqlc 的词典序与 migrate 的数值顺序一致。
 - 为可逆变更编写配套本地下行迁移。不可逆数据变更要说明损失与恢复方式；共享环境已用文件保持不变，生产以新迁移前向修复。适合重试的操作可设计为幂等，确保已有对象也符合预期。[生产迁移](../db-migrations.md)
-- `DATABASE_URL` 使用驱动支持的 PostgreSQL URI（如本地 `postgres://localhost:5432/dbname?sslmode=disable`）。生产按驱动配置校验服务证书及主机名的 TLS（如 `sslmode=verify-full`）。从已导出的环境或项目明确加载的配置获取；缺失则失败。命令日志避免输出含凭据的 URI。
+- PostgreSQL 的 `DATABASE_URL` 示例统一使用 `postgresql://`，驱动支持时也接受 `postgres://`。本地示例为 `postgresql://localhost:5432/dbname?sslmode=disable`。生产按驱动配置校验服务证书及主机名的 TLS（如 `sslmode=verify-full`）。从已导出的环境或项目明确加载的配置获取；缺失则失败。命令日志避免输出含凭据的 URI。
 
 #### 应用迁移入口
 

@@ -18,7 +18,7 @@
 | `PORT` | HTTP 服务必需，默认由服务声明 | 主监听端口 |
 | `LOG_FORMAT`、`LOG_LEVEL` | 服务默认 json、info | 本地可用 text；级别为 debug/info/warn/error。独立 CLI 的格式默认值见[日志规范](observability.md)。 |
 | `METRICS_PORT` | HTTP 服务可选，默认 9090 | 1–65535 为独立指标端口，0 关闭指标 HTTP 服务 |
-| `DATABASE_URL` | 使用数据库时必填 | 按驱动 URI 格式。仅本地示例：`postgres://localhost:5432/db?sslmode=disable`。生产验证对端证书和主机名，libpq 可用可信 CA 和 `sslmode=verify-full`。 |
+| `DATABASE_URL` | 使用数据库时必填 | 按驱动 URI 格式。PostgreSQL 示例统一使用 `postgresql://`，驱动支持时也接受 `postgres://`。仅本地示例：`postgresql://localhost:5432/db?sslmode=disable`。生产验证对端证书和主机名，libpq 可用可信 CA 和 `sslmode=verify-full`。 |
 | `APP_PEPPER` | 派生短期用途密钥时必填 | 256 位随机主密钥（64 位十六进制字符），用途与轮换见 §6 |
 | `JWT_SIGNING_KEY` | 签发或本地对称验签时必需 | 独立维护，HS256 至少 256 位随机材料；非对称模式下只有签发方持私钥 |
 | `<PURPOSE>_ENCRYPTION_KEY` | 数据库字段加密时必填 | 每个用途独立持久密钥；256 位对称密钥可用 64 个十六进制字符编码 |
