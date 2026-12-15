@@ -17,7 +17,7 @@
 | `APP_ENV` | 必填 | development、staging 或 production；生产采用加固配置 |
 | `PORT` | HTTP 服务必需，默认由服务声明 | 主监听端口 |
 | `LOG_FORMAT`、`LOG_LEVEL` | 服务默认 json、info | 本地可用 text；级别为 debug/info/warn/error。独立 CLI 的格式默认值见[日志规范](observability.md)。 |
-| `METRICS_PORT` | HTTP 服务默认 9090 | 非零为独立监听，0 为主端口 |
+| `METRICS_PORT` | HTTP 服务可选，默认 9090 | 1–65535 为独立指标端口，0 关闭指标 HTTP 服务 |
 | `DATABASE_URL` | 使用数据库时必填 | 按驱动 URI 格式。仅本地示例：`postgres://localhost:5432/db?sslmode=disable`。生产验证对端证书和主机名，libpq 可用可信 CA 和 `sslmode=verify-full`。 |
 | `APP_PEPPER` | 派生短期用途密钥时必填 | 256 位随机主密钥（64 位十六进制字符），用途与轮换见 §6 |
 | `JWT_SIGNING_KEY` | 签发或本地对称验签时必需 | 独立维护，HS256 至少 256 位随机材料；非对称模式下只有签发方持私钥 |
@@ -58,6 +58,8 @@
 SMS、邮件、支付、对象存储等每项接入有同一接口和可互换的 provider。stub 不产生外部调用，返回确定结果或预设响应，以 info 记录拟调用目标、操作和脱敏参数。只校验所选真实 provider 的凭据。staging 和生产须选真实实现，生产选 stub 必须启动失败。运行本地应用可选 stub；单测仍可在接口边界使用替身。
 
 ## 9. 服务端口
+
+`METRICS_PORT` 未设置时使用 `9090`。值必须是 0–65535 的整数，启用时不得与主端口 `PORT` 相同。校验失败或指标端口监听失败时，服务报错并以非零状态退出。
 
 `GET /metrics` 的路由与监听位置见 [HTTP 契约](http-constitution.md)，指标和日志字段见[可观测性](observability.md)。
 

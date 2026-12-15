@@ -85,4 +85,8 @@
 
 ## 9. 指标与安全
 
-每个 HTTP 服务记录 QPS、延迟和错误率。`METRICS_PORT=0` 时在主 `PORT` 提供 `GET /metrics`；非零时使用独立监听（默认 9090）。日志与探针例外见[可观测性](observability.md)。对外使用 HTTPS；按[安全基线](security.md)校验输入、防止注入和 XSS，响应只暴露允许公开的字段。
+每个 HTTP 服务记录 QPS、延迟和错误率。`GET /metrics` 仅在独立端口 `METRICS_PORT`（默认 9090）提供，主端口 `PORT` 始终不注册该路由。端口校验与启动失败处理见[配置规范](configuration.md#9-服务端口)。
+
+`METRICS_PORT=0` 关闭指标 HTTP 服务，不启动指标监听、不分配随机端口，也不注册 `/metrics` 路由。业务日志、健康检查和内部指标采集不受影响。
+
+日志与探针例外见[可观测性](observability.md)。对外使用 HTTPS；按[安全基线](security.md)校验输入、防止注入和 XSS，响应只暴露允许公开的字段。
