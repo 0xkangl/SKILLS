@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/0xkangl/SKILLS/compare/v2.3.0...v3.0.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **metrics:** 规定指标默认独立监听 9090，METRICS_PORT=0 时关闭
+
+### Documentation
+
+* **metrics:** 规定指标默认独立监听 9090，METRICS_PORT=0 时关闭 ([15f907a](https://github.com/0xkangl/SKILLS/commit/15f907aeedd4d99f16b2f53b7c5d4158a8b05e8e))
+
 ## [2.3.0](https://github.com/0xkangl/SKILLS/compare/v2.2.0...v2.3.0) (2026-12-04)
 
 
