@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.0.0](https://github.com/0xkangl/SKILLS/compare/v3.0.0...v4.0.0) (2026-12-18)
+
+### ⚠️ 破坏性变更
+
+- **plugin** · rename the Claude Code marketplace to 0xkangl ([e87db7a](https://github.com/0xkangl/SKILLS/commit/e87db7aa6c15ea167723934de419e9184dee0ac1))
+
+### ✨ 新增功能
+
+- **release** · 使用 Make 手动发版并按标签发布 GitHub Release ([b2d6169](https://github.com/0xkangl/SKILLS/commit/b2d616900d3d17be7fde62a698cebe933837cd78))
+
+### 📝 文档与规范
+
+- **skills** · standardize PostgreSQL URLs on postgresql:// in examples ([25a02eb](https://github.com/0xkangl/SKILLS/commit/25a02ebb3cee18faf71050c6cb39b9b726b4f332))
+- **code-conventions** · 规范 Go 迁移入口、Fly.io 滚动发布与资源选型 ([88129fc](https://github.com/0xkangl/SKILLS/commit/88129fc3f14189c0d6e1548bfe90b979e86397d5))
+
+[完整变更](https://github.com/0xkangl/SKILLS/compare/v3.0.0...v4.0.0)
+
 ## [3.0.0](https://github.com/0xkangl/SKILLS/compare/v2.3.0...v3.0.0) (2026-12-15)
 
 
