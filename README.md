@@ -72,7 +72,7 @@
 /plugin install kang-skills@0xkangl
 ```
 
-装载后 skill 调用名带 `kang-skills:` 前缀（如手动触发审计为 `/kang-skills:codebase-audit`）。版本随本仓 GitHub Release 演进（release-please 自动发版），可在 `/plugin` 界面查看与更新。
+装载后 skill 调用名带 `kang-skills:` 前缀（如手动触发审计为 `/kang-skills:codebase-audit`）。版本随本仓 GitHub Release 演进，可在 `/plugin` 界面查看与更新。
 
 > 已知上游 bug（anthropics/claude-code#22345）：plugin 内 skill 的 `disable-model-invocation: true` 会被忽略。本仓 5 个手动型 skill（`agents-scaffold`、`codebase-audit`、`remediate-suggest`、`remediate-apply`、`test-and-fix`）均在正文要求用户显式调用。
 
@@ -108,6 +108,29 @@ ln -s "$PWD/skills/<skill-name>" <project>/.claude/skills/<skill-name>
 
 各 skill 的具体用法以其目录内的文档为准（如 `agents-scaffold` 的脚本快速上手与测试见 [`skills/agents-scaffold/README.md`](skills/agents-scaffold/README.md)）。
 
+## 发布版本
+
+维护者使用 GNU Make、Node.js 和 Git，在仓库根目录操作。普通推送不发版。先将改动合入并推送到 `main`，确认工作区干净、本地与 `origin/main` 一致，并已拉取上个正式版本的标签和完整历史。
+
+| 命令 | 从 3.0.0 开始的示例结果 |
+|---|---|
+| `make patch` | 3.0.1 |
+| `make minor` | 3.1.0 |
+| `make major` | 4.0.0 |
+| `make release VERSION=3.5.0` | 3.5.0 |
+
+任选一条命令，可追加 `DRY_RUN=1` 只读预览，例如 `make minor DRY_RUN=1`。指定版本时使用更高的正式版本号 `X.Y.Z`，不带 `v`。发版需要向 `origin` 推送主分支和标签的权限。
+
+1. 脚本按类型整理上个版本以来的非合并提交，跳过自动发版提交。纯文档改动也可发布。遇到 `!` 或 `BREAKING CHANGE:` 且主版本不变时会提示风险。
+2. 核对版本和发布说明。输入 `y` 确认，直接回车取消。脚本更新 `.claude-plugin/plugin.json`、`version.txt` 和 `CHANGELOG.md`，创建 `chore(release): vX.Y.Z` 提交和附注标签，原子推送两者。
+3. 在 [Actions](https://github.com/0xkangl/SKILLS/actions/workflows/release.yml) 查看结果。工作流校验标签和三个文件的版本，从 CHANGELOG 提取本期正文，创建 [GitHub Release](https://github.com/0xkangl/SKILLS/releases)。
+
+**失败恢复**。本地写入、提交或打标签失败时，先用 `git status`、`git diff HEAD` 和 `git log -1` 核对进度，保留已有工作。原子推送失败时，本地发布提交和标签会保留。用 `git ls-remote origin refs/heads/main refs/tags/vX.Y.Z` 核对远端。仅当远端主分支仍在原提交、标签不存在且本地标签指向预期的 main 提交时，重试 `git push --atomic origin main refs/tags/vX.Y.Z`（替换实际版本）。远端已更新时先核对差异，切勿强推或移动已发布标签。
+
+若标签已推送但 GitHub Release 创建失败，先检查 Release 是否已存在。修复临时故障或权限问题后，在 Actions 重跑失败的任务。已发布版本需要修正时，提交修复并发布更高版本。
+
+本地验证用 `node --test scripts/release.test.mjs`，测试只向临时仓库推送。
+
 ## 目录结构
 
 ```
@@ -116,7 +139,9 @@ skills/
 ├── AGENTS.md                       # 在本仓工作的 agent 须知
 ├── CLAUDE.md                       # → AGENTS.md
 ├── .claude-plugin/                 # plugin.json + marketplace.json（plugin 名 kang-skills）
-├── CHANGELOG.md                    # release-please 自动维护
+├── Makefile                        # 手动发版入口
+├── scripts/                        # 发版脚本与测试
+├── CHANGELOG.md                    # 发版脚本自动维护
 └── skills/
     ├── code-conventions/           # SKILL.md + references/（含 golang/）
     ├── agents-scaffold/            # SKILL.md + README.md + scripts/ + templates/
