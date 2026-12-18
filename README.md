@@ -65,11 +65,11 @@
 
 ### 整套装载：Claude Code plugin（推荐）
 
-本仓已 plugin 化（仓库根即 plugin，自带自指 marketplace），在 Claude Code 里两步装载全部 skills：
+本仓提供插件 `kang-skills` 和插件市场 `0xkangl`。在 Claude Code 中先添加市场，再按 `插件名@市场名` 安装全部 skills。
 
 ```
 /plugin marketplace add 0xkangl/SKILLS
-/plugin install kang-skills@kang-skills
+/plugin install kang-skills@0xkangl
 ```
 
 装载后 skill 调用名带 `kang-skills:` 前缀（如手动触发审计为 `/kang-skills:codebase-audit`）。版本随本仓 GitHub Release 演进（release-please 自动发版），可在 `/plugin` 界面查看与更新。
