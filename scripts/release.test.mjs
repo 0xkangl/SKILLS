@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -42,7 +43,24 @@ function fixture(t, messages = ['docs(skill): 更新规范']) {
   git('tag', 'v1.0.0');
   for (const message of messages) git('commit', '--allow-empty', '-m', message);
   git('push', '-u', 'origin', 'main', '--tags');
-  return { git, run, write, read, remote };
+  return { git, run, write, read, remote, cwd, env };
+}
+
+for (const [action, answer, expected] of [
+  ['确认', 'y\n', /已推送 v2\.0\.0/],
+  ['回车取消', '\n', /已取消发布/],
+]) {
+  test(action + '后无需关闭标准输入即可退出', async t => {
+    const { cwd, env } = fixture(t);
+    const child = spawn(process.execPath, ['scripts/release.mjs', 'major'], { cwd, env, timeout: 5000 });
+    let output = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { output += chunk; });
+    child.stdin.write(answer);
+    const [code, signal] = await once(child, 'close');
+    assert.match(output, expected);
+    assert.equal(code, 0, '退出信号 ' + signal + '\n' + output);
+  });
 }
 
 for (const [args, version] of [

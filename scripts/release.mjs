@@ -109,8 +109,12 @@ function collectChanges(previous, head) {
 async function confirm(tag) {
   process.stdout.write('确认提交并推送 main 和 ' + tag + '？[y/N] ');
   const lines = createInterface({ input: process.stdin });
-  for await (const answer of lines) return /^(y|yes)$/i.test(answer.trim());
-  return false;
+  try {
+    for await (const answer of lines) return /^(y|yes)$/i.test(answer.trim());
+    return false;
+  } finally {
+    lines.close();
+  }
 }
 
 async function release(request, dryRun) {
