@@ -48,7 +48,7 @@
 
 - 共享中间件记录所有入站请求的开始与完成，包括认证拒绝和异常。入口以 info 记录方法、路径或操作、关键 ID、已脱敏的路径与查询参数、限长 JSON `requestBody`。令牌认证只记录适用头是否存在（如 `authorizationPresent`、`internalTokenPresent`，缺失也记 false），不据此推断认证结果。
 - 出口以 info 记录方法、路径、`statusCode`、`outcome` 和 `elapsedMs`；成功与失败响应的 `responseBody` 和业务结果仅在 debug 记录。所有记录复用上下文的 `traceId`。
-- **探针例外**：`/health`、`/health/*` 和配置的 liveness/readiness 在所有级别抑制例行出入站、载荷及依赖成功日志。仅对非 2xx、超时或异常记 error，附关联 ID、探针名或路径、可用的状态、耗时和脱敏诊断。可用性由指标（如 `http_requests_total`）记录。
+- **探针例外**：`/health`、`/health/*` 和配置的 liveness/readiness 在所有级别抑制例行出入站、载荷及依赖成功日志。非 2xx、超时或异常视为探针失败，每次失败只记一条 error，附 `traceId`、探针名或路径、耗时、可用的 `statusCode` 和脱敏诊断。日志静默不影响指标采集（见 §9）。
 - 定时任务与后台作业在开始、结束记 info，含名称、批大小、完成耗时与结果。消息接收和 ack/nack 记 info，含 topic/队列、消息 ID、结果。
 
 ### 4.2 业务与数据访问
@@ -92,4 +92,14 @@
 
 ## 9. 指标与分布式追踪
 
-HTTP 服务记录 QPS、延迟与错误率，`/metrics` 的监听方式见 [HTTP 契约](http-constitution.md)。使用 OpenTelemetry 等时同时传播 `traceparent` 与请求 UUID。沿用 SDK 的 trace/span ID，把请求 UUID 作为 span 属性关联日志：上游 trace 可已存在，W3C trace-id 要求 32 位小写十六进制。[W3C Trace Context](https://www.w3.org/TR/trace-context/)
+HTTP 服务保留既有指标契约，按下表分类统计。已有低基数标签能区分时，复用现有指标。每个请求按最终结果在各适用计数器中只计一次。
+
+| 计数器（Prometheus 示例） | 统计范围 |
+|---|---|
+| `http_requests_total` | 主服务全部请求，含健康探针 |
+| `api_requests_total` | 业务接口请求，含认证拒绝、限流及异常 |
+| `health_requests_total` | 健康探针请求，按 §4.1 区分成功与失败 |
+
+`/metrics` 抓取不计入上述指标，监听方式见 [HTTP 契约](http-constitution.md)。业务 QPS、错误率和延迟均排除健康探针与指标抓取。
+
+使用 OpenTelemetry 等时同时传播 `traceparent` 与请求 UUID。沿用 SDK 的 trace/span ID，把请求 UUID 作为 span 属性关联日志：上游 trace 可已存在，W3C trace-id 要求 32 位小写十六进制。[W3C Trace Context](https://www.w3.org/TR/trace-context/)
